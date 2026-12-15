@@ -792,16 +792,22 @@
                     }
                 },
                 onStateChange: event => {
-                    if (liederen[huidigLied]?.type !== 'youtube') {
-                        return;
-                    }
+                    const lied = liederen[huidigLied];
+                    if (lied?.type !== 'youtube') return;
+
+                    // Negeer vertraagde meldingen van de vorige video.
+                    const url = event.target.getVideoUrl();
+                    if (!url || new URL(url, document.baseURI).searchParams.get('v') !== lied.videoId) return;
+                    if (event.target.getPlayerState() !== event.data) return;
+
                     if (event.data === YT.PlayerState.PLAYING) {
                         youtubeLoadPending = false;
                         aanHetSpelen = true;
                         knop.textContent = 'Stoppen';
                         status.textContent = `Lied ${huidigLied + 1} van ${liederen.length}: ${liedKnoppen[huidigLied].textContent}`;
                     } else if (event.data === YT.PlayerState.ENDED) {
-                        youtubeLoadPending = false;
+                        // Pas na PLAYING mag dit lied één keer doorschakelen.
+                        if (youtubeLoadPending || !aanHetSpelen) return;
                         liedAfgelopen();
                     } else if (
                         event.data === YT.PlayerState.PAUSED &&
